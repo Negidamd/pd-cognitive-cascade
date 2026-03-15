@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PD Cognitive Cascade Staging Calculator</title>
+<style>
+  :root {
+    --primary: #1a365d;
+    --primary-light: #2b6cb0;
+    --accent: #e53e3e;
+    --bg: #f7fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #2d3748;
+    --text-light: #718096;
+    --green: #38a169;
+    --yellow: #d69e2e;
+    --red: #e53e3e;
+    --blue: #3182ce;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white;
+    padding: 2rem 1rem;
+    text-align: center;
+  }
+  .header h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .header p { font-size: 0.95rem; opacity: 0.9; max-width: 700px; margin: 0 auto; }
+  .header .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    margin-top: 0.75rem;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    border: 1px solid var(--border);
+    padding: 1.25rem;
+  }
+  .card h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .card h2 .icon {
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .input-group {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .input-group:last-child { border-bottom: none; }
+  .input-group label {
+    font-size: 0.85rem;
+    color: var(--text);
+    flex: 1;
+  }
+  .input-group .hint {
+    font-size: 0.7rem;
+    color: var(--text-light);
+    display: block;
+  }
+  .input-group input {
+    width: 80px;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .input-group input:focus {
+    outline: none;
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 3px rgba(43,108,176,0.1);
+  }
+  .input-group input.abnormal {
+    background: #fff5f5;
+    border-color: var(--red);
+  }
+  .input-group input.normal {
+    background: #f0fff4;
+    border-color: var(--green);
+  }
+
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 0.9rem;
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 1.5rem 0;
+    transition: transform 0.1s, box-shadow 0.2s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(26,54,93,0.3); }
+  .btn:active { transform: translateY(0); }
+
+  /* Results */
+  .results-panel {
+    display: none;
+    margin-top: 1rem;
+  }
+  .results-panel.show { display: block; }
+
+  .stage-display {
+    text-align: center;
+    padding: 2rem 1rem;
+    background: linear-gradient(135deg, #ebf8ff, #e9d8fd);
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .stage-number {
+    font-size: 4rem;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1;
+  }
+  .stage-label {
+    font-size: 0.95rem;
+    color: var(--text-light);
+    margin-top: 0.25rem;
+  }
+  .stage-interpretation {
+    font-size: 0.9rem;
+    color: var(--text);
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    background: white;
+    border-radius: 8px;
+    border-left: 4px solid var(--primary-light);
+  }
+
+  /* Cascade visualization */
+  .cascade {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .cascade-event {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    transition: all 0.3s;
+  }
+  .cascade-event.occurred {
+    background: #fff5f5;
+    border: 1px solid #feb2b2;
+  }
+  .cascade-event.not-occurred {
+    background: #f0fff4;
+    border: 1px solid #9ae6b4;
+  }
+  .cascade-event.unknown {
+    background: #fafafa;
+    border: 1px solid #e2e8f0;
+    opacity: 0.6;
+  }
+  .cascade-position {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+  }
+  .cascade-event.occurred .cascade-position { background: var(--red); }
+  .cascade-event.not-occurred .cascade-position { background: var(--green); }
+  .cascade-event.unknown .cascade-position { background: #cbd5e0; }
+
+  .cascade-name { flex: 1; font-weight: 500; }
+  .cascade-prob {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.15rem 0.5rem;
+    border-radius: 10px;
+  }
+  .cascade-event.occurred .cascade-prob { background: #fed7d7; color: #c53030; }
+  .cascade-event.not-occurred .cascade-prob { background: #c6f6d5; color: #276749; }
+  .cascade-event.unknown .cascade-prob { background: #edf2f7; color: #a0aec0; }
+
+  .cascade-domain {
+    font-size: 0.65rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    background: #edf2f7;
+    color: var(--text-light);
+    flex-shrink: 0;
+  }
+
+  /* Stage meter */
+  .stage-meter {
+    height: 12px;
+    background: #e2e8f0;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 1rem 0;
+  }
+  .stage-meter-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.5s ease;
+    background: linear-gradient(90deg, var(--green), var(--yellow), var(--red));
+  }
+
+  .risk-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0.75rem;
+    margin: 1rem 0;
+  }
+  .risk-box {
+    text-align: center;
+    padding: 0.75rem;
+    border-radius: 8px;
+    background: #f7fafc;
+    border: 1px solid var(--border);
+  }
+  .risk-box .value { font-size: 1.4rem; font-weight: 700; }
+  .risk-box .label { font-size: 0.7rem; color: var(--text-light); }
+
+  .footer {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--text-light);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+  .footer a { color: var(--primary-light); text-decoration: none; }
+
+  .disclaimer {
+    background: #fffaf0;
+    border: 1px solid #fbd38d;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    font-size: 0.78rem;
+    color: #975a16;
+    margin: 1rem 0;
+  }
+
+  .clear-link {
+    display: inline-block;
+    color: var(--text-light);
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-decoration: underline;
+    margin-top: 0.5rem;
+    text-align: center;
+    width: 100%;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>PD Cognitive Cascade Staging Calculator</h1>
+  <p>Estimate a Parkinson's disease patient's position in the biomarker cascade leading to cognitive impairment, based on the Disease Event-Based Model (DEBM).</p>
+  <div class="badge">Based on PPMI Cohort &middot; N = 1,873 &middot; 1,000 Bootstrap Iterations</div>
+</div>
+
+<div class="container">
+  <div class="disclaimer">
+    <strong>Research Tool Only.</strong> This calculator is for research and educational purposes. It is based on population-level models from the PPMI cohort and should not be used for individual clinical decision-making without physician oversight. See: Negida A. <em>Temporal Ordering of Biomarker Abnormality Events Leading to Cognitive Impairment in Parkinson's Disease.</em>
+  </div>
+
+  <div class="grid">
+    <!-- Motor -->
+    <div class="card">
+      <h2><span class="icon" style="background:#e377c2;">M</span> Motor Assessment</h2>
+      <div class="input-group">
+        <label>MDS-UPDRS Part III<span class="hint">Total score, best state (0–132)</span></label>
+        <input type="number" id="NP3TOT_BEST" min="0" max="132" step="1" placeholder="—">
+      </div>
+    </div>
+
+    <!-- Global Cognition -->
+    <div class="card">
+      <h2><span class="icon" style="background:#8c564b;">G</span> Global Cognition</h2>
+      <div class="input-group">
+        <label>MoCA Total Score<span class="hint">Raw score (0–30)</span></label>
+        <input type="number" id="MCATOT" min="0" max="30" step="1" placeholder="—">
+      </div>
+    </div>
+
+    <!-- Neuropsychiatric -->
+    <div class="card">
+      <h2><span class="icon" style="background:#17becf;">N</span> Neuropsychiatric Symptoms</h2>
+      <div class="input-group">
+        <label>Depression (UPDRS I, 1.3)<span class="hint">0 = Normal, 4 = Severe</span></label>
+        <input type="number" id="NP1DPRS" min="0" max="4" step="1" placeholder="—">
+      </div>
+      <div class="input-group">
+        <label>Apathy (UPDRS I, 1.4)<span class="hint">0 = Normal, 4 = Severe</span></label>
+        <input type="number" id="NP1APAT" min="0" max="4" step="1" placeholder="—">
+      </div>
+      <div class="input-group">
+        <label>Cognitive Complaints (UPDRS I, 1.1)<span class="hint">0 = Normal, 4 = Severe</span></label>
+        <input type="number" id="NP1COG" min="0" max="4" step="1" placeholder="—">
+      </div>
+    </div>
+
+    <!-- Non-Motor -->
+    <div class="card">
+      <h2><span class="icon" style="background:#7f7f7f;">A</span> Autonomic &amp; Sleep</h2>
+      <div class="input-group">
+        <label>SCOPA-AUT Total<span class="hint">Autonomic symptoms (0–69)</span></label>
+        <input type="number" id="SCAU_TOTAL" min="0" max="69" step="1" placeholder="—">
+      </div>
+      <div class="input-group">
+        <label>RBDSQ Total<span class="hint">RBD screening (0–13)</span></label>
+        <input type="number" id="RBDSQ_TOTAL" min="0" max="13" step="1" placeholder="—">
+      </div>
+    </div>
+
+    <!-- Cognitive Domains -->
+    <div class="card" style="grid-column: 1 / -1;">
+      <h2><span class="icon" style="background:#3182ce;">C</span> Domain-Specific Cognitive Scores (Demographically Corrected)</h2>
+      <div class="grid" style="gap: 0.5rem;">
+        <div>
+          <div class="input-group">
+            <label>HVLT-R Total Recall<span class="hint">T-score (mean=50, SD=10)</span></label>
+            <input type="number" id="DVT_TOTAL_RECALL" step="0.1" placeholder="—">
+          </div>
+          <div class="input-group">
+            <label>HVLT-R Delayed Recall<span class="hint">T-score (mean=50, SD=10)</span></label>
+            <input type="number" id="DVT_DELAYED_RECALL" step="0.1" placeholder="—">
+          </div>
+          <div class="input-group">
+            <label>Letter-Number Seq.<span class="hint">Scaled score (mean=10, SD=3)</span></label>
+            <input type="number" id="DVS_LNS" step="0.1" placeholder="—">
+          </div>
+        </div>
+        <div>
+          <div class="input-group">
+            <label>Symbol Digit Mod.<span class="hint">T-score (mean=50, SD=10)</span></label>
+            <input type="number" id="DVT_SDM" step="0.1" placeholder="—">
+          </div>
+          <div class="input-group">
+            <label>Semantic Fluency<span class="hint">T-score (mean=50, SD=10)</span></label>
+            <input type="number" id="DVT_SFTANIM" step="0.1" placeholder="—">
+          </div>
+          <div class="input-group">
+            <label>Judgment of Line Orient.<span class="hint">Scaled score (mean=10, SD=3)</span></label>
+            <input type="number" id="DVS_JLO_MSSA" step="0.1" placeholder="—">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn" onclick="computeStage()">Calculate DEBM Stage</button>
+  <span class="clear-link" onclick="clearAll()">Clear all inputs</span>
+
+  <!-- Results -->
+  <div class="results-panel" id="results">
+    <div class="stage-display">
+      <div class="stage-number" id="stageNumber">—</div>
+      <div class="stage-label">DEBM Stage (out of 13)</div>
+      <div class="stage-meter"><div class="stage-meter-fill" id="stageMeter" style="width:0%"></div></div>
+      <div class="stage-interpretation" id="stageInterp"></div>
+    </div>
+
+    <div class="risk-summary">
+      <div class="risk-box">
+        <div class="value" id="eventsOccurred" style="color:var(--red);">—</div>
+        <div class="label">Events Occurred</div>
+      </div>
+      <div class="risk-box">
+        <div class="value" id="eventsRemaining" style="color:var(--green);">—</div>
+        <div class="label">Events Remaining</div>
+      </div>
+      <div class="risk-box">
+        <div class="value" id="eventsUnknown" style="color:var(--text-light);">—</div>
+        <div class="label">Not Assessed</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon" style="background:var(--primary);">&darr;</span> Biomarker Cascade — Event Status</h2>
+      <div class="cascade" id="cascadeViz"></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <p>PD Cognitive Cascade Staging Calculator &middot; Based on DEBM analysis of the PPMI cohort</p>
+  <p>Negida A. Virginia Commonwealth University &middot; <a href="https://github.com/NegidaMD" target="_blank">github.com/NegidaMD</a></p>
+  <p style="margin-top:0.5rem;">Data from the Parkinson's Progression Markers Initiative (PPMI). PPMI is funded by The Michael J. Fox Foundation for Parkinson's Research.</p>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DEBM Model Parameters (from PPMI analysis, N=1,873)
+// ═══════════════════════════════════════════════════════════════
+
+const BIOMARKERS = [
+  { col: "DVT_TOTAL_RECALL",   name: "HVLT Total Recall",        domain: "Memory",              dir: "lower",  mu_n: 48.5765, std_n: 10.7102, mu_a: 27.8376, std_a: 4.3411 },
+  { col: "DVT_DELAYED_RECALL", name: "HVLT Delayed Recall",      domain: "Memory",              dir: "lower",  mu_n: 48.6059, std_n: 11.2215, mu_a: 25.2677, std_a: 4.7755 },
+  { col: "DVS_LNS",            name: "Letter-Number Seq.",       domain: "Attention/WM",        dir: "lower",  mu_n: 11.7588, std_n: 2.9972,  mu_a: 6.5696,  std_a: 1.6450 },
+  { col: "DVT_SDM",            name: "Symbol Digit Mod.",        domain: "Processing Speed",    dir: "lower",  mu_n: 51.0996, std_n: 10.5353, mu_a: 29.5718, std_a: 5.1743 },
+  { col: "DVT_SFTANIM",        name: "Semantic Fluency",         domain: "Executive",           dir: "lower",  mu_n: 52.8088, std_n: 10.8004, mu_a: 34.7922, std_a: 6.3270 },
+  { col: "DVS_JLO_MSSA",       name: "Judgment Line Orient.",    domain: "Visuospatial",        dir: "lower",  mu_n: 13.2337, std_n: 2.6639,  mu_a: 7.7572,  std_a: 1.3971 },
+  { col: "MCATOT",             name: "MoCA Total",               domain: "Global Cognition",    dir: "lower",  mu_n: 27.8294, std_n: 1.6944,  mu_a: 22.1719, std_a: 2.2763 },
+  { col: "NP3TOT_BEST",        name: "MDS-UPDRS Part III",       domain: "Motor",               dir: "higher", mu_n: 1.5162,  std_n: 2.3175,  mu_a: 40.8712, std_a: 6.8685 },
+  { col: "SCAU_TOTAL",         name: "SCOPA-AUT Total",          domain: "Autonomic",           dir: "higher", mu_n: 6.1208,  std_n: 4.1956,  mu_a: 23.7005, std_a: 5.5445 },
+  { col: "RBDSQ_TOTAL",        name: "RBDSQ Total",              domain: "Sleep/RBD",           dir: "higher", mu_n: 1.7529,  std_n: 1.6744,  mu_a: 5.9514,  std_a: 0.9208 },
+  { col: "NP1APAT",            name: "Apathy (UPDRS I)",         domain: "Neuropsychiatric",    dir: "higher", mu_n: 0.0706,  std_n: 0.3082,  mu_a: 1.3438,  std_a: 0.6140 },
+  { col: "NP1DPRS",            name: "Depression (UPDRS I)",     domain: "Neuropsychiatric",    dir: "higher", mu_n: 0.1618,  std_n: 0.4541,  mu_a: 1.3302,  std_a: 0.6537 },
+  { col: "NP1COG",             name: "Cognitive Comp. (UPDRS I)",domain: "Subjective Cognition",dir: "higher", mu_n: 0.1176,  std_n: 0.3568,  mu_a: 1.2093,  std_a: 0.5165 }
+];
+
+// Optimal sequence (indices into BIOMARKERS array)
+const SEQUENCE = [7, 12, 8, 11, 6, 4, 5, 3, 1, 0, 10, 2, 9];
+
+const DOMAIN_COLORS = {
+  "Memory": "#1f77b4", "Attention/WM": "#ff7f0e", "Processing Speed": "#2ca02c",
+  "Executive": "#d62728", "Visuospatial": "#9467bd", "Global Cognition": "#8c564b",
+  "Motor": "#e377c2", "Autonomic": "#7f7f7f", "Sleep/RBD": "#bcbd22",
+  "Neuropsychiatric": "#17becf", "Subjective Cognition": "#aec7e8"
+};
+
+function gaussianPDF(x, mu, sigma) {
+  const coeff = 1 / (sigma * Math.sqrt(2 * Math.PI));
+  const exponent = -0.5 * Math.pow((x - mu) / sigma, 2);
+  return coeff * Math.exp(exponent);
+}
+
+function computeEventProb(value, bm) {
+  const pNormal = gaussianPDF(value, bm.mu_n, bm.std_n);
+  const pAbnormal = gaussianPDF(value, bm.mu_a, bm.std_a);
+  const denom = pNormal + pAbnormal;
+  if (denom < 1e-300) return 0.5;
+  let prob = pAbnormal / denom;
+  return Math.max(0.001, Math.min(0.999, prob));
+}
+
+function computeStage() {
+  // Read inputs
+  const eventProbs = [];
+  let filledCount = 0;
+
+  for (const bm of BIOMARKERS) {
+    const input = document.getElementById(bm.col);
+    const val = input.value.trim();
+    if (val === '' || isNaN(parseFloat(val))) {
+      eventProbs.push(null);
+      input.className = '';
+    } else {
+      const numVal = parseFloat(val);
+      const prob = computeEventProb(numVal, bm);
+      eventProbs.push(prob);
+      filledCount++;
+      input.className = prob > 0.5 ? 'abnormal' : 'normal';
+    }
+  }
+
+  if (filledCount < 3) {
+    alert('Please enter at least 3 biomarker values for a meaningful staging estimate.');
+    return;
+  }
+
+  // Find optimal stage (maximize log-likelihood)
+  let bestStage = 0;
+  let bestLL = -Infinity;
+  const nBM = SEQUENCE.length;
+
+  for (let k = 0; k <= nBM; k++) {
+    let ll = 0;
+    for (let pos = 0; pos < nBM; pos++) {
+      const bmIdx = SEQUENCE[pos];
+      const ep = eventProbs[bmIdx];
+      if (ep === null) continue;
+      if (pos < k) {
+        ll += Math.log(ep + 1e-10);
+      } else {
+        ll += Math.log(1 - ep + 1e-10);
+      }
+    }
+    if (ll > bestLL) {
+      bestLL = ll;
+      bestStage = k;
+    }
+  }
+
+  // Display results
+  document.getElementById('results').classList.add('show');
+  document.getElementById('stageNumber').textContent = bestStage;
+  document.getElementById('stageMeter').style.width = (bestStage / nBM * 100) + '%';
+
+  // Interpretation
+  let interp = '';
+  if (bestStage === 0) {
+    interp = 'No biomarker abnormality events detected. The patient\'s profile is consistent with healthy controls.';
+  } else if (bestStage <= 2) {
+    interp = 'Early cascade stage. Motor and/or neuropsychiatric changes detected. Cognitive function is likely preserved. Monitor for depression, apathy, and subjective cognitive complaints.';
+  } else if (bestStage <= 5) {
+    interp = 'Intermediate stage. Neuropsychiatric symptoms and global cognitive screening changes present. Domain-specific cognitive testing recommended. Consider MoCA monitoring at regular intervals.';
+  } else if (bestStage <= 9) {
+    interp = 'Advanced intermediate stage. Domain-specific cognitive deficits are emerging (executive, processing speed). Formal neuropsychological evaluation recommended. The patient may meet MDS Level 2 PD-MCI criteria.';
+  } else {
+    interp = 'Late cascade stage. Widespread biomarker abnormalities including memory and visuospatial deficits. The patient likely meets PD-MCI or PDD criteria. Comprehensive cognitive management and functional assessment warranted.';
+  }
+  document.getElementById('stageInterp').textContent = interp;
+
+  // Count events
+  let occurred = 0, notOccurred = 0, unknown = 0;
+  const cascadeHTML = [];
+
+  for (let pos = 0; pos < nBM; pos++) {
+    const bmIdx = SEQUENCE[pos];
+    const bm = BIOMARKERS[bmIdx];
+    const ep = eventProbs[bmIdx];
+
+    let status, probText;
+    if (ep === null) {
+      status = 'unknown';
+      probText = 'N/A';
+      unknown++;
+    } else if (pos < bestStage) {
+      status = 'occurred';
+      probText = (ep * 100).toFixed(0) + '%';
+      occurred++;
+    } else {
+      status = 'not-occurred';
+      probText = (ep * 100).toFixed(0) + '%';
+      notOccurred++;
+    }
+
+    const domainColor = DOMAIN_COLORS[bm.domain] || '#666';
+    cascadeHTML.push(`
+      <div class="cascade-event ${status}">
+        <div class="cascade-position">${pos + 1}</div>
+        <span class="cascade-name">${bm.name}</span>
+        <span class="cascade-domain" style="border-left:3px solid ${domainColor}">${bm.domain}</span>
+        <span class="cascade-prob">${probText}</span>
+      </div>
+    `);
+  }
+
+  document.getElementById('eventsOccurred').textContent = occurred;
+  document.getElementById('eventsRemaining').textContent = notOccurred;
+  document.getElementById('eventsUnknown').textContent = unknown;
+  document.getElementById('cascadeViz').innerHTML = cascadeHTML.join('');
+
+  // Scroll to results
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function clearAll() {
+  for (const bm of BIOMARKERS) {
+    const input = document.getElementById(bm.col);
+    input.value = '';
+    input.className = '';
+  }
+  document.getElementById('results').classList.remove('show');
+}
+</script>
+</body>
+</html>
